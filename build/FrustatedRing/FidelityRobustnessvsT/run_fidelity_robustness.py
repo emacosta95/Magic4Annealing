@@ -1,4 +1,4 @@
-"""Fidelity robustness (global fields, full 2^N) of a merged LZR file and the linear schedule. See ../README.md."""
+"""Fidelity robustness (global fields, full 2^N) of a merged LZR file and the linear schedule. Arguments: T N [TAG] [EXACT] (EXACT=0 skips the exact fidelities). See ../README.md."""
 
 import os
 import sys
@@ -20,6 +20,9 @@ T = int(sys.argv[1])
 N = int(sys.argv[2])  # odd; the augmented system has (3N + 1) 2^N components
 # tag of the optimized schedules to read: "_bounded", "_bounded_SA", "_FF", ...
 tag = sys.argv[3] if len(sys.argv) > 3 else ""
+# "0": skip the exact fidelities (most of the cost: one evolution per lambda,
+# axis and schedule); only the robustness matrices are computed and saved
+exact = sys.argv[4] != "0" if len(sys.argv) > 4 else True
 J, JL, JR = 1.0, 0.5, 0.45
 
 # exact fidelity: global field lambda * sum_i sigma^a_i on this grid of lambda
@@ -87,8 +90,15 @@ def exact_fidelities(robustness):
     return fidelities
 
 
-fidelities = exact_fidelities(robustness)
-fidelities_linear = exact_fidelities(robustness_linear)
+exact_results = {}
+if exact:
+    fidelities = exact_fidelities(robustness)
+    fidelities_linear = exact_fidelities(robustness_linear)
+    exact_results = {
+        "lambdas": lambdas,  # (3, n_lambdas)
+        **{f"fidelity_{ref}": fidelities[ref] for ref in REFERENCES},
+        **{f"fidelity_{ref}_linear": fidelities_linear[ref] for ref in REFERENCES},
+    }
 
 print(
     f"ground-space population at lambda = 0: LZR{tag} "
@@ -121,11 +131,11 @@ np.savez(
     G_linear=robustness_linear.G,
     cov_linear=robustness_linear.cov,
     lambda_star_linear=np.array([robustness_linear.lambda_star]),
-    # exact fidelity under lambda * sum_i sigma^a_i: one row per axis
+    # exact fidelity under lambda * sum_i sigma^a_i: one row per axis (the
+    # lambdas and fidelity_* keys are missing when exact_fidelities is False)
     axes=np.array(AXES),
-    lambdas=lambdas,  # (3, n_lambdas)
-    **{f"fidelity_{ref}": fidelities[ref] for ref in REFERENCES},
-    **{f"fidelity_{ref}_linear": fidelities_linear[ref] for ref in REFERENCES},
+    exact_fidelities=np.array([exact]),
+    **exact_results,
 )
 
 end = time.perf_counter()

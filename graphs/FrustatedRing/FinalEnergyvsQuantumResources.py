@@ -7,8 +7,12 @@ against the speeds |ds/dt| of the three ramps (S1vsRampSlopes,
 S2vsRampSlopes); maximum
 magic against s_1, s_2 (MaxMagicvsPlateaus) and against the time at which it
 is reached (MaxMagicvsTime); final error and maximum magic against the ramp
-speeds (ErrorvsRampSlopes, MaxMagicvsRampSlopes).
-Input: merged QuantumResourcesvsT_N={N}_LZR{tag}.npz. Set tag, N at the top.
+speeds (ErrorvsRampSlopes, MaxMagicvsRampSlopes); final error and maximum
+magic against the fidelity curvature under static global x and z fields
+(ErrorvsRobustness, MaxMagicvsRobustness).
+Input: merged QuantumResourcesvsT_N={N}_LZR{tag}.npz and, for the
+robustness plots, FidelityRobustnessvsT_N={N}_LZR{tag}.npz (skipped if
+missing). Set tag, N at the top.
 """
 
 import os
@@ -23,6 +27,8 @@ tag_T = ""  # "_more_T" or ""
 N = 13
 # "magic" or "magic_filtered" (the latter only in the FF files)
 magic_key = "magic"
+# robustness plots: fidelity curvature g_a (False) or g_a / T^2 (True)
+robustness_per_T2 = False
 
 data = np.load(
     f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_LZR"
@@ -367,5 +373,80 @@ fig.suptitle(f"N={N}, LZR{tag + tag_T}")
 filename = f"{path}MaxMagicvsRampSlopes.png"
 plt.savefig(filename, dpi=200, bbox_inches="tight")
 print(f"Guardado: {filename}")
+
+# robustness against a static global field V = lambda sum_i sigma^a_i, a = x, z
+# (FidelityRobustnessvsT build, spin basis, full 2^N): to second order the
+# overlap with the unperturbed final state is F ~ 1 - lambda^2 g_a, with
+# g_a = 1^T Re(G_aa) 1 the block sum of the local G over the sites of axis a.
+# The build reads the schedules of QuantumResourcesvsT_N={N}_LZR{tag}.npz
+# (no tag_T), so it is only used with tag_T = ""; only the T in both files
+# are plotted
+robustness_file = (
+    "../../generated/FrustatedRing/FidelityRobustnessvsT/"
+    f"FidelityRobustnessvsT_N={N}_LZR{tag}.npz"
+)
+if tag_T or not os.path.exists(robustness_file):
+    print(
+        f"Aviso: no hay robustez para N={N}, LZR{tag + tag_T} ({robustness_file}); "
+        "no se dibujan ErrorvsRobustness ni MaxMagicvsRobustness."
+    )
+else:
+    robustness_data = np.load(robustness_file)
+    in_both = np.array([f"T={T}_G" in robustness_data.files for T in Tlist])
+    if not in_both.all():
+        print(f"Aviso: sin robustez para T = {Tarr[~in_both].tolist()}; no se dibujan.")
+    robustness_axes = ["x", "z"]
+    curvature = {a: np.full(len(Tlist), np.nan) for a in robustness_axes}
+    for k, T in enumerate(Tlist):
+        if not in_both[k]:
+            continue
+        G_real = robustness_data[f"T={T}_G"].real
+        labels = robustness_data[f"T={T}_labels"].astype(str)
+        for a in robustness_axes:
+            sites = np.char.startswith(labels, f"{a}_")
+            curvature[a][k] = G_real[np.ix_(sites, sites)].sum()
+            if robustness_per_T2:
+                curvature[a][k] /= T**2
+
+    def curvature_label(a):
+        return f"Fidelity curvature $g_{a}" + (" / T^2$" if robustness_per_T2 else "$")
+
+    T_norm = plt.Normalize(Tarr[in_both].min(), Tarr[in_both].max())
+    for name, y, ylabel, ylog in [
+        ("ErrorvsRobustness", error_arr, "Error in Energy at final time", True),
+        ("MaxMagicvsRobustness", max_magic_arr, "Maximum Magic", False),
+    ]:
+        fig, axes = plt.subplots(1, 2, figsize=(11, 5), sharey=True)
+        for ax, a in zip(axes, robustness_axes):
+            points = ax.scatter(
+                curvature[a][in_both],
+                y[in_both],
+                c=Tarr[in_both],
+                cmap="viridis",
+                norm=T_norm,
+                s=22,
+                edgecolors="white",
+                linewidths=0.4,
+                zorder=3,
+            )
+            ax.set_xscale("log")
+            ax.set_xlabel(curvature_label(a))
+            ax.set_title(f"Field along {a}")
+            ax.grid()
+        if ylog:
+            axes[0].set_yscale("log")
+        axes[0].set_ylabel(ylabel)
+        fig.colorbar(points, ax=axes, label="T")
+        fig.suptitle(
+            f"N={N}, LZR{tag + tag_T}: static global field "
+            r"$H(t) \to H(t) + \lambda \sum_i \sigma^a_i$, a = x, z" + "\n"
+            r"$F(\lambda) = |\langle\psi_0(T)|\psi_\lambda(T)\rangle|^2 \approx 1 - \lambda^2 g_a$,"
+            r"  $g_a = \sum_{ij} \mathrm{Re}\, G_{a_i a_j}$",
+            y=1.1,
+        )
+
+        filename = f"{path}{name}.png"
+        plt.savefig(filename, dpi=200, bbox_inches="tight")
+        print(f"Guardado: {filename}")
 
 plt.show()

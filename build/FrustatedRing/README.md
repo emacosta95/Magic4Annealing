@@ -91,10 +91,12 @@ All of them: GRAPE, 100 steps per unit T, magic by Majorana sampling
   `graphs/FrustatedRing/LZR*ThetaLandscape*.py` (plane in the raw parameters
   theta) and `LZR*ScheduleLandscape*.py` (plane in the schedule variables
   tau_k/T, s_m) scripts.
-- `run_fidelity_robustness.py T N [TAG]`: reads the merged
+- `run_fidelity_robustness.py T N [TAG] [EXACT]`: reads the merged
   `QuantumResourcesvsT_N={N}_LZR{TAG}.npz`. Full 2^N space: robustness
   matrices (second order) and exact fidelity under global fields, for the
-  LZR schedule and the linear one at the same T.
+  LZR schedule and the linear one at the same T. `EXACT=0` skips the exact
+  fidelities (most of the cost): the output then has no `lambdas` or
+  `fidelity_*` keys (`exact_fidelities` says which case it is).
 - `generate_more_spectrum.py N TAG NLEVELS`: recomputes the spectrum of a
   merged LZR file with NLEVELS levels and **overwrites it in place** (also
   moves old files to the midpoint grid).
