@@ -18,7 +18,7 @@ Two kinds of plane through the same 3 optima:
     bounds_region (part of the plane inside the optimization bounds),
     schedule_coordinates / schedule_coordinate_labels.
   - Plots: plot_landscape and the plot_*_landscape(_1d) wrappers. Optional
-    panels under the heatmap: s(t) of the 3 points (schedules) and the
+    panels right of the heatmap: s(t) of the 3 points (schedules) and the
     components of e1, e2 (basis).
   - Older spin-basis function API (energy_fn, max_magic_fn, ...): only
     used by InterpolationGRAPEvsSA.py.
@@ -707,12 +707,12 @@ def plot_landscape(
         points outside the bounds do not take up the color range.
     log    : logarithmic color scale (Z > 0).
     schedules : optional {name: (t/T, s(t))} of the points of coords
-        (RingLandscape.schedule_curves). Drawn in a panel under the heatmap,
+        (RingLandscape.schedule_curves). Drawn in a panel right of the heatmap,
         one color per point (POINT_COLORS, also used for the markers), with
         the final energies in its legend instead of the text box.
     basis  : optional (e1, e2, component labels), e.g. from build_plane_basis
         and schedule_coordinate_labels. Bars of the components of e1, e2 in
-        a panel under the heatmap (and under the schedules).
+        a panel right of the heatmap (under the schedules).
     Without region, vmin, vmax, the scale is computed from all the data.
     Without schedules and basis, the figure is the original one.
     """
@@ -805,26 +805,42 @@ def _plot_landscape_panels(
     schedules,
     basis,
 ):
-    """plot_landscape with the schedule and/or basis panels under the
-    heatmap. Layout in inches, every panel as wide as the heatmap."""
+    """plot_landscape with the schedule and/or basis panels in a column to
+    the right of the heatmap (schedules on top, basis below). Layout in
+    inches; the column is as tall as the heatmap, or taller if the heatmap
+    is too flat for the panels, and the heatmap is then centered on it."""
     width = 6.0  # heatmap
     height = width * (B.max() - B.min()) / (A.max() - A.min())
-    left, right, top, bottom = 1.0, 1.1, 0.6, 0.6
+    left, right, top, bottom = 1.0, 0.3, 0.6, 0.6
     cbar_pad, cbar_width = 0.1, 0.3
+    middle = 1.6  # colorbar ticks and label + y labels of the right column
+    panel_width = 4.5
     gap = 1.05  # between panels: x labels + the legend row of the next one
-    schedule_height = 2.2 if schedules is not None else 0.6  # else: text box
-    basis_height = 1.8
 
-    fig_w = left + width + cbar_pad + cbar_width + right
-    fig_h = top + height + gap + schedule_height + bottom
+    # right column, top to bottom, with the minimum height of each panel.
+    # Without schedules the energies go in a text box instead
+    panels = [("schedules", 2.0) if schedules is not None else ("text", 0.6)]
     if basis is not None:
-        fig_h += gap + basis_height
+        panels.append(("basis", 1.6))
+    gaps = gap * (len(panels) - 1)
+    min_column = sum(h for _, h in panels) + gaps
+    column = max(height, min_column)
+    # the room left over goes to the plots, in proportion to their minimum
+    stretch = sum(h for name, h in panels if name != "text")
+    extra = column - min_column
+    panels = [
+        (name, h if name == "text" else h + extra * h / stretch)
+        for name, h in panels
+    ]
+
+    fig_w = left + width + cbar_pad + cbar_width + middle + panel_width + right
+    fig_h = top + column + bottom
     fig = plt.figure(figsize=(fig_w, fig_h))
 
     def add_axes(x, y, w, h):  # inches from the bottom-left corner
         return fig.add_axes([x / fig_w, y / fig_h, w / fig_w, h / fig_h])
 
-    y = fig_h - top - height
+    y = bottom + (column - height) / 2
     ax = add_axes(left, y, width, height)
     cax = add_axes(left + width + cbar_pad, y, cbar_width, height)
     colors = POINT_COLORS if schedules is not None else None
@@ -833,57 +849,70 @@ def _plot_landscape_panels(
     )
     ax.set_title(title)
 
-    y -= gap + schedule_height
-    if schedules is not None:
-        ax_s = add_axes(left, y, width, schedule_height)
-        for name, (t_over_T, s) in schedules.items():
-            ax_s.plot(
-                t_over_T,
-                s,
-                color=POINT_COLORS[name],
-                linewidth=2,
-                label=rf"{_POINT_NAMES[name]}: $E$ = {energies[name]:.6f}",
-            )
-        ax_s.set_xlim(0, 1)
-        ax_s.set_ylim(-0.03, 1.03)
-        ax_s.set_xlabel("$t/T$")
-        ax_s.set_ylabel("$s(t)$")
-        ax_s.grid(alpha=0.3)
-        # one row above the panel: inside it would cover the curves
-        ax_s.legend(
-            loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, fontsize=8,
-            frameon=False,
-        )
-    else:
-        fig.text(
-            (left + width / 2) / fig_w,
-            (y + schedule_height / 2) / fig_h,
-            _energies_text(coords, energies),
-            fontsize=10,
-            ha="center",
-            va="center",
-            bbox=dict(boxstyle="round", facecolor="whitesmoke", edgecolor="gray"),
-        )
+    x = left + width + cbar_pad + cbar_width + middle
+    y_top = bottom + column
+    for name, h in panels:
+        y = y_top - h
+        y_top = y - gap
 
-    if basis is not None:
-        e1, e2, labels = basis
-        y -= gap + basis_height
-        ax_b = add_axes(left, y, width, basis_height)
-        x = np.arange(len(labels))
-        bar = 0.38
-        ax_b.bar(x - bar / 2, e1, bar, color="0.25", label="$e_1$ (axis a)")
-        ax_b.bar(x + bar / 2, e2, bar, color="0.65", label="$e_2$ (axis b)")
-        ax_b.axhline(0, color="black", linewidth=0.8)
-        ax_b.set_xticks(x)
-        ax_b.set_xticklabels(labels)
-        lim = 1.15 * max(np.abs(e1).max(), np.abs(e2).max())
-        ax_b.set_ylim(-lim, lim)
-        ax_b.set_ylabel("Component")
-        ax_b.grid(axis="y", alpha=0.3)
-        ax_b.legend(
-            loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, fontsize=8,
-            frameon=False,
-        )
+        if name == "text":
+            fig.text(
+                (x + panel_width / 2) / fig_w,
+                (y + h / 2) / fig_h,
+                _energies_text(coords, energies),
+                fontsize=10,
+                ha="center",
+                va="center",
+                bbox=dict(boxstyle="round", facecolor="whitesmoke", edgecolor="gray"),
+            )
+
+        elif name == "schedules":
+            ax_s = add_axes(x, y, panel_width, h)
+            for point, (t_over_T, s) in schedules.items():
+                ax_s.plot(
+                    t_over_T,
+                    s,
+                    color=POINT_COLORS[point],
+                    linewidth=2,
+                    label=rf"{_POINT_NAMES[point]}: $E$ = {energies[point]:.6f}",
+                )
+            ax_s.set_xlim(0, 1)
+            ax_s.set_ylim(-0.03, 1.03)
+            ax_s.set_xlabel("$t/T$")
+            ax_s.set_ylabel("$s(t)$")
+            ax_s.grid(alpha=0.3)
+            # one row above the panel: inside it would cover the curves
+            ax_s.legend(
+                loc="lower center",
+                bbox_to_anchor=(0.5, 1.0),
+                ncol=3,
+                fontsize=8,
+                frameon=False,
+                columnspacing=1.0,
+                handlelength=1.5,
+            )
+
+        else:  # basis
+            e1, e2, labels = basis
+            ax_b = add_axes(x, y, panel_width, h)
+            positions = np.arange(len(labels))
+            bar = 0.38
+            ax_b.bar(positions - bar / 2, e1, bar, color="0.25", label="$e_1$ (axis a)")
+            ax_b.bar(positions + bar / 2, e2, bar, color="0.65", label="$e_2$ (axis b)")
+            ax_b.axhline(0, color="black", linewidth=0.8)
+            ax_b.set_xticks(positions)
+            ax_b.set_xticklabels(labels)
+            lim = 1.15 * max(np.abs(e1).max(), np.abs(e2).max())
+            ax_b.set_ylim(-lim, lim)
+            ax_b.set_ylabel("Component")
+            ax_b.grid(axis="y", alpha=0.3)
+            ax_b.legend(
+                loc="lower center",
+                bbox_to_anchor=(0.5, 1.0),
+                ncol=2,
+                fontsize=8,
+                frameon=False,
+            )
 
     if save_path is not None:
         plt.savefig(save_path, dpi=300)

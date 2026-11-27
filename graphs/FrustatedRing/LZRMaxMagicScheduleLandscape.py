@@ -111,7 +111,7 @@ if __name__ == "__main__":
         "theta2": landscape.energy(theta2),
         "theta3": landscape.energy(theta3),
     }
-    # panels under the heatmap: s(t) of the 3 optima and the components
+    # panels right of the heatmap: s(t) of the 3 optima and the components
     # of the axes e1, e2 of the plane
     schedules = landscape.schedule_curves(
         {"theta1": theta1, "theta2": theta2, "theta3": theta3}
