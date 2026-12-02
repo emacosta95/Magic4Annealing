@@ -13,7 +13,8 @@ Two kinds of plane through the same 3 optima:
     itself a valid theta (same schedule), so the scan is unchanged.
 
   - RingLandscape: theta -> final energy, max entanglement, max magic,
-    robustness (free fermions; spin basis only where needed).
+    max populations (p_1, 1 - p_0), robustness (free fermions; spin basis
+    only where needed).
   - Geometry/scan: build_plane_basis, plane_grid, scan_plane (parallel),
     bounds_region (part of the plane inside the optimization bounds),
     schedule_coordinates / schedule_coordinate_labels.
@@ -1392,6 +1393,23 @@ class RingLandscape:
         if self.spin_magic:
             max_magic = self._max_magic_spin(s_ctrl)
         return self._final_energy(w1, s_state[-1]), max_magic, max_entanglement
+
+    def max_populations(self, theta):
+        """(max_t p_1, max_t (1 - p_0)) over every state, t = times[k],
+        k = 0..nsteps (t = T included). p_n: population of the n-th lowest
+        physical level (even sector) of the instantaneous H(s(times[k])), as
+        in the build scripts (NambuIsing1D.level_probabilities, free
+        fermions, exact). p_1 follows the energy order of the levels, so it
+        jumps if levels 1 and 2 cross."""
+        s_ctrl, s_state = self.schedule(theta)
+        max_p1, max_excited = -np.inf, -np.inf
+        for k, w1 in self._nambu_states(s_ctrl):
+            _, (p0, p1), _ = self.nambu.level_probabilities(
+                w1, 1 - s_state[k], s_state[k], n_levels=2
+            )
+            max_p1 = max(max_p1, p1)
+            max_excited = max(max_excited, 1.0 - p0)
+        return float(max_p1), float(max_excited)
 
     def robustness(self, theta):
         """(G_{S^x S^x}, G_{S^y S^y}, G_{S^z S^z}): diagonal of the robustness
