@@ -6,10 +6,17 @@ max magic, max entanglement, plateau heights, max p1 and max (1 - p0)
 against the speeds |ds/dt| of the three ramps (S1vsRampSlopes,
 S2vsRampSlopes); maximum
 magic against s_1, s_2 (MaxMagicvsPlateaus) and against the time at which it
-is reached (MaxMagicvsTime); final error and maximum magic against the ramp
+is reached (MaxMagicvsTime); that time against s_1, s_2
+(MaxMagicTimevsPlateaus) and against the start times of the two plateaus
+(MaxMagicTimevsPlateauStarts, also coloured by T and by the maximum magic:
+...ByT, ...ByMaxMagic); final error and maximum magic against the ramp
 speeds (ErrorvsRampSlopes, MaxMagicvsRampSlopes); final error and maximum
 magic against the fidelity curvature under static global x and z fields
 (ErrorvsRobustness, MaxMagicvsRobustness).
+The plots that mark the avoided crossing s* (dotted) also mark s_c
+(dash-dot): the secondary minimum of the even-sector gap below s*, or its
+inflection if there is no minimum yet, from free fermions at this N (none
+for N = 7).
 Input: merged QuantumResourcesvsT_N={N}_LZR{tag}.npz and, for the
 robustness plots, FidelityRobustnessvsT_N={N}_LZR{tag}.npz (skipped if
 missing). Set tag, N at the top.
@@ -21,6 +28,9 @@ import re
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LogNorm
+from scipy.signal import argrelmax, argrelmin
+
+from src.free_fermions_utils import NambuIsing1D
 
 tag = "_FF_bounded"  # "_FF", "_bounded", "_bounded_SA" or ""
 tag_T = ""  # "_more_T" or ""
@@ -69,6 +79,50 @@ s_samples = np.concatenate([data[f"T={T}_schedule"] for T in Tlist])
 gap_samples = np.concatenate([data[f"T={T}_gap"] for T in Tlist])
 s_star = s_samples[np.argmin(gap_samples)]
 print(f"s* = {s_star:.4f} (gap min = {gap_samples.min():.4g})")
+
+
+def secondary_gap_point(N, s_star, n_points=4001):
+    """Secondary feature of the even-sector gap E_1 - E_0 of H(s) below the
+    avoided crossing (free fermions, frustrated ring with the couplings of the
+    build scripts, J, JL, JR = 1, 0.5, 0.45). Returns ("minimum", s) at its
+    local minimum (present from N ~ 21 on, it moves towards s = 1/2 as N
+    grows); if there is none yet, ("inflection", s) where the gap is flattest
+    (local maximum of dgap/ds < 0, a shoulder, as for N = 13); None if there
+    is neither (N = 7). Only s in [0.3, s* - 0.05] is searched."""
+    s = np.linspace(0.3, s_star - 0.05, n_points)
+    model = NambuIsing1D.frustrated_ring(N)
+    gap = np.array([np.diff(model.levels(1 - x, x, n_levels=2)[0])[0] for x in s])
+    minima = argrelmin(gap, order=10)[0]
+    if minima.size:
+        return "minimum", s[minima[0]]
+    maxima = argrelmax(np.gradient(gap, s), order=10)[0]
+    if maxima.size:
+        return "inflection", s[maxima[0]]
+    return None
+
+
+gap_feature = secondary_gap_point(N, s_star)
+s_c = None if gap_feature is None else gap_feature[1]
+if gap_feature is None:
+    print("s_c: el gap no tiene mínimo secundario ni inflexión por debajo de s*")
+    s_c_text = ""
+else:
+    print(f"s_c = {s_c:.4f} ({gap_feature[0]} of the gap)")
+    # on a second line, so that the titles do not run into the colour bars
+    s_c_text = "\n" + rf"dash-dot: $s_c={s_c:.3f}$" + (
+        " (gap inflection)" if gap_feature[0] == "inflection" else " (gap minimum)"
+    )
+# text for the titles of the plots that mark s* and s_c
+s_lines_text = rf", dotted: $s^*={s_star:.3f}$" + s_c_text
+
+
+def mark_s_lines(ax, axis):
+    """Dotted line at s* and dash-dot line at s_c (if there is one), vertical
+    (axis="x") or horizontal (axis="y")."""
+    line = ax.axvline if axis == "x" else ax.axhline
+    line(s_star, color="gray", linestyle=":", linewidth=1, zorder=1)
+    if s_c is not None:
+        line(s_c, color="gray", linestyle="-.", linewidth=1, zorder=1)
 
 energy_error = []
 max_magic = []
@@ -186,8 +240,8 @@ print(f"Guardado: {filename}")
 s_1, s_2 = np.array(plateaus).T
 plt.figure(figsize=(6.5, 5.5))
 plt.plot([0, 1], [0, 1], color="gray", linestyle="--", linewidth=1, zorder=1)
-plt.axvline(s_star, color="gray", linestyle=":", linewidth=1, zorder=1)
-plt.axhline(s_star, color="gray", linestyle=":", linewidth=1, zorder=1)
+mark_s_lines(plt.gca(), "x")
+mark_s_lines(plt.gca(), "y")
 plt.scatter(
     s_1,
     s_2,
@@ -206,7 +260,7 @@ plt.ylim(-0.03, 1.03)
 plt.gca().set_aspect("equal")
 plt.xlabel(r"First plateau height $s_1$")
 plt.ylabel(r"Second plateau height $s_2$")
-plt.title(f"N={N}, LZR{tag + tag_T}" + rf", dotted: $s^*={s_star:.3f}$")
+plt.title(f"N={N}, LZR{tag + tag_T}" + s_lines_text)
 plt.grid()
 
 filename = f"{path}PlateauMap.png"
@@ -286,9 +340,9 @@ for name, s_plateau, ylabel in [
         "Error in Energy at final time",
     )
     for ax in axes:
-        ax.axhline(s_star, color="gray", linestyle=":", linewidth=1, zorder=1)
+        mark_s_lines(ax, "y")
     axes[0].set_ylim(-0.03, 1.03)
-    fig.suptitle(f"N={N}, LZR{tag + tag_T}" + rf", dotted: $s^*={s_star:.3f}$")
+    fig.suptitle(f"N={N}, LZR{tag + tag_T}" + s_lines_text)
 
     filename = f"{path}{name}vsRampSlopes.png"
     plt.savefig(filename, dpi=200, bbox_inches="tight")
@@ -303,7 +357,7 @@ fig, axes = plt.subplots(1, 2, figsize=(11, 5), sharey=True)
 for ax, (s_plateau, xlabel) in zip(
     axes, [(s_1, r"First plateau height $s_1$"), (s_2, r"Second plateau height $s_2$")]
 ):
-    ax.axvline(s_star, color="gray", linestyle=":", linewidth=1, zorder=1)
+    mark_s_lines(ax, "x")
     points = ax.scatter(
         s_plateau,
         max_magic_arr,
@@ -320,7 +374,7 @@ for ax, (s_plateau, xlabel) in zip(
     ax.grid()
 axes[0].set_ylabel("Maximum Magic")
 fig.colorbar(points, ax=axes, label="Error in Energy at final time")
-fig.suptitle(f"N={N}, LZR{tag + tag_T}" + rf", dotted: $s^*={s_star:.3f}$")
+fig.suptitle(f"N={N}, LZR{tag + tag_T}" + s_lines_text)
 
 filename = f"{path}MaxMagicvsPlateaus.png"
 plt.savefig(filename, dpi=200, bbox_inches="tight")
@@ -348,6 +402,81 @@ plt.grid()
 filename = f"{path}MaxMagicvsTime.png"
 plt.savefig(filename, dpi=200, bbox_inches="tight")
 print(f"Guardado: {filename}")
+
+# time of the maximum magic against the plateau heights, coloured by the
+# final energy error
+fig, axes = plt.subplots(1, 2, figsize=(11, 5), sharey=True)
+for ax, (s_plateau, xlabel) in zip(
+    axes, [(s_1, r"First plateau height $s_1$"), (s_2, r"Second plateau height $s_2$")]
+):
+    mark_s_lines(ax, "x")
+    points = ax.scatter(
+        s_plateau,
+        max_magic_time,
+        c=energy_error,
+        cmap="viridis_r",
+        norm=norm,
+        s=22,
+        edgecolors="white",
+        linewidths=0.4,
+        zorder=3,
+    )
+    ax.set_xlim(-0.03, 1.03)
+    ax.set_xlabel(xlabel)
+    ax.grid()
+axes[0].set_ylim(0, 1)
+axes[0].set_ylabel(r"Time of the maximum magic $t/T$")
+fig.colorbar(points, ax=axes, label="Error in Energy at final time")
+fig.suptitle(f"N={N}, LZR{tag + tag_T}" + s_lines_text)
+
+filename = f"{path}MaxMagicTimevsPlateaus.png"
+plt.savefig(filename, dpi=200, bbox_inches="tight")
+print(f"Guardado: {filename}")
+
+# time of the maximum magic against the time at which each plateau starts
+# (t/T), coloured by the final energy error; dashed: maximum at the start of
+# the plateau. Segments: [ramp 0 -> s_1, plateau s_1, ramp s_1 -> s_2,
+# plateau s_2, ramp s_2 -> 1]
+segment_starts = np.cumsum(np.array(durations), axis=1) - np.array(durations)
+plateau_starts = [
+    (segment_starts[:, 1], r"Start of the first plateau $t/T$"),
+    (segment_starts[:, 3], r"Start of the second plateau $t/T$"),
+]
+# one figure per colouring: (file name suffix, colour values, cmap, norm, label).
+# Maximum magic: colour range from the 1st to the 99th percentile, since a few
+# short-T outliers (up to ~4.6 for N=13) would squeeze the two main groups
+magic_norm = plt.Normalize(*np.percentile(max_magic_arr, [1, 99]))
+colourings = [
+    ("", error_arr, "viridis_r", norm, "Error in Energy at final time"),
+    ("ByT", Tarr, "viridis", plt.Normalize(Tarr.min(), Tarr.max()), "T"),
+    ("ByMaxMagic", max_magic_arr, "plasma", magic_norm, "Maximum Magic (clipped at the 1st/99th percentiles)"),
+]
+for suffix, c, cmap, cnorm, clabel in colourings:
+    fig, axes = plt.subplots(1, 2, figsize=(11, 5), sharey=True)
+    for ax, (t_start, xlabel) in zip(axes, plateau_starts):
+        ax.plot([0, 1], [0, 1], color="gray", linestyle="--", linewidth=1, zorder=1)
+        points = ax.scatter(
+            t_start,
+            max_magic_time,
+            c=c,
+            cmap=cmap,
+            norm=cnorm,
+            s=22,
+            edgecolors="white",
+            linewidths=0.4,
+            zorder=3,
+        )
+        ax.set_xlim(0, 1)
+        ax.set_xlabel(xlabel)
+        ax.grid()
+    axes[0].set_ylim(0, 1)
+    axes[0].set_ylabel(r"Time of the maximum magic $t/T$")
+    fig.colorbar(points, ax=axes, label=clabel, extend="both" if cnorm is magic_norm else "neither")
+    fig.suptitle(f"N={N}, LZR{tag + tag_T}, dashed: maximum at the start of the plateau")
+
+    filename = f"{path}MaxMagicTimevsPlateauStarts{suffix}.png"
+    plt.savefig(filename, dpi=200, bbox_inches="tight")
+    print(f"Guardado: {filename}")
 
 # final energy error against the ramp speeds, coloured by T: whether the
 # precision depends on how fast the ramps go
