@@ -1,3 +1,11 @@
+"""
+LZR vs linear schedule as a function of T: minimum gap, max/integrated
+entanglement and magic, final energy error; gifs over T of probabilities,
+schedule, energies, entanglement and magic.
+Input: merged QuantumResourcesvsT_N={N}_LZR{tag}.npz and _linear.npz
+(build/FrustatedRing/QuantumResourcesvsT/run_LZR* or run_linear + merge_*). Set tag, tag_T, N at the top.
+"""
+
 import os
 import re
 
@@ -40,11 +48,21 @@ tag = "_FF_bounded_ws_T0=100"  # "_NoGrad", "_step_test", "_bounded", "_no_rando
 tag_T = ""  # "_more_T" or ""
 N = 7
 nlevels = 2
+SAVE_LINEAR = True  # False: skip the linear gifs (they only depend on N and tag_T)
+
+# one folder per run; the static plots and the Entanglement/Magic gifs compare
+# linear vs LZR and go to the LZR folder
+path = f"../../images/FrustatedRing/QuantumResourcesvsT/N={N}_LZR{tag}{tag_T}/"
+path_linear = f"../../images/FrustatedRing/QuantumResourcesvsT/N={N}_linear{tag_T}/"
+os.makedirs(path, exist_ok=True)
+if SAVE_LINEAR:
+    os.makedirs(path_linear, exist_ok=True)
+
 data_linear = load_data(
-    f"../../generated/FrustatedRing/QuantumResourcesvsT_N={N}_linear" + tag_T + ".npz"
+    f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_linear" + tag_T + ".npz"
 )
 data_LZR = load_data(
-    f"../../generated/FrustatedRing/QuantumResourcesvsT_N={N}_LZR"
+    f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_LZR"
     + tag
     + tag_T
     + ".npz"
@@ -120,6 +138,7 @@ plt.xlabel("T")
 plt.ylabel("Minimum Gap")
 plt.legend()
 plt.grid()
+plt.savefig(f"{path}MinGap.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 plt.figure(figsize=(7, 5))
@@ -151,6 +170,7 @@ plt.xlabel("T")
 plt.ylabel("Maximum Entanglement")
 plt.legend()
 plt.grid()
+plt.savefig(f"{path}MaxEntanglement.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 plt.figure(figsize=(7, 5))
@@ -177,6 +197,7 @@ plt.xlabel("T")
 plt.ylabel("Maximum Magic")
 plt.legend()
 plt.grid()
+plt.savefig(f"{path}MaxMagic.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 plt.figure(figsize=(7, 5))
@@ -208,6 +229,7 @@ plt.xlabel("T")
 plt.ylabel("Entanglement Integral")
 plt.legend()
 plt.grid()
+plt.savefig(f"{path}EntanglementIntegral.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 plt.figure(figsize=(7, 5))
@@ -239,6 +261,7 @@ plt.xlabel("T")
 plt.ylabel("Magic Integral")
 plt.legend()
 plt.grid()
+plt.savefig(f"{path}MagicIntegral.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 theoretical_energy = -N + 2.45
@@ -259,6 +282,7 @@ plt.xlabel("T")
 plt.ylabel("Error in Energy at final time")
 plt.legend()
 plt.grid()
+plt.savefig(f"{path}FinalEnergyError.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 print(np.min(final_energies))
@@ -283,30 +307,25 @@ def animate_probs_linear(i):
     idx = sequence_linear[i]
     T = Tlist_linear_reduced[idx]
 
-    times = data_linear[T]["times"]
+    times = data_linear[T]["times"] / T
     p0 = data_linear[T]["p0"]
     p1 = data_linear[T]["p1"]
     ax_gif.plot(times, p0, ".-", linewidth=1, markersize=4.5, label="p0")
     ax_gif.plot(times, p1, ".-", linewidth=1, markersize=4.5, label="p1")
 
     ax_gif.set_title(f"Probabilities (T = {T})")
-    ax_gif.set_xlabel(r"$t$")
+    ax_gif.set_xlim(0, 1)
+    ax_gif.set_xlabel(r"$t/T$")
     ax_gif.set_ylabel("Probabilities")
     ax_gif.legend()
     ax_gif.grid()
 
 
-ani = animation.FuncAnimation(
-    fig_gif, animate_probs_linear, frames=len(sequence_linear), interval=1200
-)
-path = "/home/bsc/bsc504472/repos/Magic4Annealing/images/FrustatedRing/"
-if not os.path.exists(path):
-    os.makedirs(path)
-ani.save(
-    f"{path}Probabilities_N={N}_linear" + tag_T + ".gif",
-    writer="pillow",
-    fps=0.3,
-)
+if SAVE_LINEAR:
+    ani = animation.FuncAnimation(
+        fig_gif, animate_probs_linear, frames=len(sequence_linear), interval=1200
+    )
+    ani.save(f"{path_linear}Probabilities.gif", writer="pillow", fps=0.3)
 
 
 def animate_probs_LZR(i):
@@ -315,7 +334,7 @@ def animate_probs_LZR(i):
     idx = sequence_LZR[i]
     T = Tlist_LZR_reduced[idx]
 
-    times = data_LZR[T]["times"]
+    times = data_LZR[T]["times"] / T
     for j in range(nlevels):
         ax_gif.plot(
             times,
@@ -327,7 +346,8 @@ def animate_probs_LZR(i):
         )
 
     ax_gif.set_title(f"Probabilities (T = {T})")
-    ax_gif.set_xlabel(r"$t$")
+    ax_gif.set_xlim(0, 1)
+    ax_gif.set_xlabel(r"$t/T$")
     ax_gif.set_ylabel("Probabilities")
     ax_gif.legend()
     ax_gif.grid()
@@ -336,14 +356,7 @@ def animate_probs_LZR(i):
 ani = animation.FuncAnimation(
     fig_gif, animate_probs_LZR, frames=len(sequence_LZR), interval=1200
 )
-path = "/home/bsc/bsc504472/repos/Magic4Annealing/images/FrustatedRing/"
-if not os.path.exists(path):
-    os.makedirs(path)
-ani.save(
-    f"{path}Probabilities_N={N}_LZR" + tag + tag_T + ".gif",
-    writer="pillow",
-    fps=0.3,
-)
+ani.save(f"{path}Probabilities.gif", writer="pillow", fps=0.3)
 
 
 def animate_schedule_linear(i):
@@ -352,7 +365,7 @@ def animate_schedule_linear(i):
     idx = sequence_linear[i]
     T = Tlist_linear_reduced[idx]
 
-    times = data_linear[T]["times"]
+    times = data_linear[T]["times"] / T
     schedule = data_linear[T]["schedule"]
     ax_gif.plot(times, schedule, ".-", linewidth=1, markersize=4.5, label="Schedule")
     ax_gif.plot(
@@ -360,23 +373,18 @@ def animate_schedule_linear(i):
     )
 
     ax_gif.set_title(f"Schedule (T = {T})")
-    ax_gif.set_xlabel(r"$t$")
+    ax_gif.set_xlim(0, 1)
+    ax_gif.set_xlabel(r"$t/T$")
     ax_gif.set_ylabel("Schedule")
     ax_gif.legend()
     ax_gif.grid()
 
 
-ani = animation.FuncAnimation(
-    fig_gif, animate_schedule_linear, frames=len(sequence_linear), interval=1200
-)
-path = "/home/bsc/bsc504472/repos/Magic4Annealing/images/FrustatedRing/"
-if not os.path.exists(path):
-    os.makedirs(path)
-ani.save(
-    f"{path}Schedule_N={N}_linear" + tag_T + ".gif",
-    writer="pillow",
-    fps=0.3,
-)
+if SAVE_LINEAR:
+    ani = animation.FuncAnimation(
+        fig_gif, animate_schedule_linear, frames=len(sequence_linear), interval=1200
+    )
+    ani.save(f"{path_linear}Schedule.gif", writer="pillow", fps=0.3)
 
 
 def animate_schedule_LZR(i):
@@ -385,7 +393,7 @@ def animate_schedule_LZR(i):
     idx = sequence_LZR[i]
     T = Tlist_LZR_reduced[idx]
 
-    times = data_LZR[T]["times"]
+    times = data_LZR[T]["times"] / T
     schedule = data_LZR[T]["schedule"]
     ax_gif.plot(times, schedule, ".-", linewidth=1, markersize=4.5, label="Schedule")
     ax_gif.plot(
@@ -393,7 +401,8 @@ def animate_schedule_LZR(i):
     )
 
     ax_gif.set_title(f"Schedule (T = {T})")
-    ax_gif.set_xlabel(r"$t$")
+    ax_gif.set_xlim(0, 1)
+    ax_gif.set_xlabel(r"$t/T$")
     ax_gif.set_ylabel("Schedule")
     ax_gif.legend()
     ax_gif.grid()
@@ -402,14 +411,7 @@ def animate_schedule_LZR(i):
 ani = animation.FuncAnimation(
     fig_gif, animate_schedule_LZR, frames=len(sequence_LZR), interval=1200
 )
-path = "/home/bsc/bsc504472/repos/Magic4Annealing/images/FrustatedRing/"
-if not os.path.exists(path):
-    os.makedirs(path)
-ani.save(
-    f"{path}Schedule_N={N}_LZR" + tag + tag_T + ".gif",
-    writer="pillow",
-    fps=0.3,
-)
+ani.save(f"{path}Schedule.gif", writer="pillow", fps=0.3)
 
 
 def animate_energies_linear(i):
@@ -418,7 +420,7 @@ def animate_energies_linear(i):
     idx = sequence_linear[i]
     T = Tlist_linear_reduced[idx]
 
-    times = data_linear[T]["times"]
+    times = data_linear[T]["times"] / T
     evo_energy = data_linear[T]["evo_energy"]
     e0 = data_linear[T]["e0"]
     e1 = data_linear[T]["e1"]
@@ -435,23 +437,18 @@ def animate_energies_linear(i):
         color="black",
     )
     ax_gif.set_title(f"Energy (T = {T})")
-    ax_gif.set_xlabel(r"$t$")
+    ax_gif.set_xlim(0, 1)
+    ax_gif.set_xlabel(r"$t/T$")
     ax_gif.set_ylabel("Energy")
     ax_gif.legend()
     ax_gif.grid()
 
 
-ani = animation.FuncAnimation(
-    fig_gif, animate_energies_linear, frames=len(sequence_linear), interval=1200
-)
-path = "/home/bsc/bsc504472/repos/Magic4Annealing/images/FrustatedRing/"
-if not os.path.exists(path):
-    os.makedirs(path)
-ani.save(
-    f"{path}Energies_N={N}_linear" + tag_T + ".gif",
-    writer="pillow",
-    fps=0.3,
-)
+if SAVE_LINEAR:
+    ani = animation.FuncAnimation(
+        fig_gif, animate_energies_linear, frames=len(sequence_linear), interval=1200
+    )
+    ani.save(f"{path_linear}Energies.gif", writer="pillow", fps=0.3)
 
 
 def animate_energies_LZR(i):
@@ -460,7 +457,7 @@ def animate_energies_LZR(i):
     idx = sequence_LZR[i]
     T = Tlist_LZR_reduced[idx]
 
-    times = data_LZR[T]["times"]
+    times = data_LZR[T]["times"] / T
     evo_energy = data_LZR[T]["evo_energy"]
     for j in range(nlevels):
         ax_gif.plot(
@@ -482,7 +479,8 @@ def animate_energies_LZR(i):
         color="black",
     )
     ax_gif.set_title(f"Energy (T = {T})")
-    ax_gif.set_xlabel(r"$t$")
+    ax_gif.set_xlim(0, 1)
+    ax_gif.set_xlabel(r"$t/T$")
     ax_gif.set_ylabel("Energy")
     ax_gif.legend()
     ax_gif.grid()
@@ -491,14 +489,7 @@ def animate_energies_LZR(i):
 ani = animation.FuncAnimation(
     fig_gif, animate_energies_LZR, frames=len(sequence_LZR), interval=1200
 )
-path = "/home/bsc/bsc504472/repos/Magic4Annealing/images/FrustatedRing/"
-if not os.path.exists(path):
-    os.makedirs(path)
-ani.save(
-    f"{path}Energies_N={N}_LZR" + tag + tag_T + ".gif",
-    writer="pillow",
-    fps=0.3,
-)
+ani.save(f"{path}Energies.gif", writer="pillow", fps=0.3)
 
 
 def animate_entanglement(i):
@@ -507,8 +498,8 @@ def animate_entanglement(i):
     idx = sequence_LZR[i]
     T = Tlist_LZR_reduced[idx]
 
-    times_linear = data_linear[T]["time_sub"]
-    times_LZR = data_LZR[T]["time_sub"]
+    times_linear = data_linear[T]["time_sub"] / T
+    times_LZR = data_LZR[T]["time_sub"] / T
     magic_linear = data_linear[T]["entanglement"]
     magic_linear_gs = data_linear[T]["entanglement_gs_level"]
     magic_LZR = data_LZR[T]["entanglement"]
@@ -526,7 +517,8 @@ def animate_entanglement(i):
     )
     ax_gif.plot(times_LZR, magic_LZR, "-", linewidth=1.5, markersize=4.5, label="LZR")
     ax_gif.set_title(f"Entanglement (T = {T})")
-    ax_gif.set_xlabel(r"$t$")
+    ax_gif.set_xlim(0, 1)
+    ax_gif.set_xlabel(r"$t/T$")
     ax_gif.set_ylabel("Entanglement")
     ax_gif.legend()
     ax_gif.grid()
@@ -535,14 +527,7 @@ def animate_entanglement(i):
 ani = animation.FuncAnimation(
     fig_gif, animate_entanglement, frames=len(sequence_LZR), interval=1200
 )
-path = "/home/bsc/bsc504472/repos/Magic4Annealing/images/FrustatedRing/"
-if not os.path.exists(path):
-    os.makedirs(path)
-ani.save(
-    f"{path}Entanglement_N={N}_LZR" + tag + tag_T + ".gif",
-    writer="pillow",
-    fps=0.3,
-)
+ani.save(f"{path}Entanglement.gif", writer="pillow", fps=0.3)
 
 
 def animate_magic(i):
@@ -551,10 +536,10 @@ def animate_magic(i):
     idx = sequence_LZR[i]
     T = Tlist_LZR_reduced[idx]
 
-    times_linear = data_linear[T]["time_sub"]
+    times_linear = data_linear[T]["time_sub"] / T
     magic_linear = data_linear[T]["magic"]
     magic_linear_gs = data_linear[T]["magic_gs_level"]
-    times_LZR = data_LZR[T]["time_sub"]
+    times_LZR = data_LZR[T]["time_sub"] / T
     magic_LZR = data_LZR[T]["magic"]
 
     ax_gif.plot(
@@ -570,7 +555,8 @@ def animate_magic(i):
     )
     ax_gif.plot(times_LZR, magic_LZR, "-", linewidth=1.5, markersize=4.5, label="LZR")
     ax_gif.set_title(f"Magic (T = {T})")
-    ax_gif.set_xlabel(r"$t$")
+    ax_gif.set_xlim(0, 1)
+    ax_gif.set_xlabel(r"$t/T$")
     ax_gif.set_ylabel("Magic")
     ax_gif.legend()
     ax_gif.grid()
@@ -579,11 +565,4 @@ def animate_magic(i):
 ani = animation.FuncAnimation(
     fig_gif, animate_magic, frames=len(sequence_LZR), interval=1200
 )
-path = "/home/bsc/bsc504472/repos/Magic4Annealing/images/FrustatedRing/"
-if not os.path.exists(path):
-    os.makedirs(path)
-ani.save(
-    f"{path}Magic_N={N}_LZR" + tag + tag_T + ".gif",
-    writer="pillow",
-    fps=0.3,
-)
+ani.save(f"{path}Magic.gif", writer="pillow", fps=0.3)

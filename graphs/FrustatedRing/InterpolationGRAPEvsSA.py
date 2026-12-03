@@ -1,3 +1,10 @@
+"""
+Energy, max magic and max entanglement along the line between the optimum
+of two LZR files at the same T (e.g. _bounded_SA vs _bounded).
+Spin basis, old function API of src/landscape_utils.py. Input: merged
+QuantumResourcesvsT files (build/FrustatedRing/QuantumResourcesvsT/merge_LZR.py). Set tag, tag2, T at the top.
+"""
+
 import os
 import re
 
@@ -160,14 +167,14 @@ tag_T2 = ""
 N2 = N
 
 data_LZR = load_data(
-    f"../../generated/FrustatedRing/QuantumResourcesvsT_N={N}_LZR"
+    f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_LZR"
     + tag
     + tag_T
     + ".npz"
 )
 
 data_LZR2 = load_data(
-    f"../../generated/FrustatedRing/QuantumResourcesvsT_N={N2}_LZR"
+    f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N2}_LZR"
     + tag2
     + tag_T2
     + ".npz"
@@ -241,7 +248,7 @@ _, max_entanglement, coords = max_entanglement_landscape_1d(
     theta1, theta2, max_entanglement_fn_wrapper, resolution=resolution
 )
 
-path = f"../../images/FrustatedRing/InterpolationGRAPEvsSA_T={T}_N={N}/"
+path = f"../../images/FrustatedRing/InterpolationGRAPEvsSA/T={T}_N={N}/"
 if not os.path.exists(path):
     os.makedirs(path)
 

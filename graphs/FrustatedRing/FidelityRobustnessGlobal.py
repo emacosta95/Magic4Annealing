@@ -1,3 +1,10 @@
+"""
+Fidelity of the LZR and linear schedules at one T under the global fields
+lambda sum_i sigma^a_i (a = x, y, z), exact or second order. Computed here
+(spin basis, full 2^N) from the schedule of the merged
+QuantumResourcesvsT_N={N}_LZR{tag}.npz. Set tag, N, T, method at the top.
+"""
+
 import os
 
 import matplotlib.pyplot as plt
@@ -29,7 +36,7 @@ lambda_range = {"x": (-0.05, 0.05), "y": (-0.05, 0.05), "z": (-0.02, 0.02)}
 n_lambdas = 101  # "exact" costs one evolution per value
 
 data = np.load(
-    f"../../generated/FrustatedRing/QuantumResourcesvsT_N={N}_LZR"
+    f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_LZR"
     + tag
     + tag_T
     + ".npz"
@@ -146,7 +153,7 @@ for a, axis in enumerate(AXES):
     )
     plt.grid()
 
-    path = f"../../images/FrustatedRing/FidelityRobustnessGlobal{axis.upper()}/"
+    path = f"../../images/FrustatedRing/FidelityRobustness/Global{axis.upper()}/"
     if not os.path.exists(path):
         os.makedirs(path)
     plt.savefig(f"{path}{filename}", dpi=200, bbox_inches="tight")

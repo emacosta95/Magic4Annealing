@@ -1,3 +1,9 @@
+"""
+mp4 over T of the plot of FidelityRobustnessGlobal.py, from precomputed data:
+FidelityRobustnessvsT_N={N}_LZR{tag}.npz
+(build/FrustatedRing/FidelityRobustnessvsT/run_fidelity_robustness.py + merge_fidelity_robustness.py).
+"""
+
 import os
 import re
 import shutil
@@ -65,9 +71,9 @@ if shutil.which("ffmpeg") is None:
     plt.rcParams["animation.ffmpeg_path"] = imageio_ffmpeg.get_ffmpeg_exe()
 
 # exact fidelities and robustness matrices G of the LZR and linear schedules,
-# from build/FrustatedRing/run_fidelity_robustness.py + merge_fidelity_robustness.py
+# from build/FrustatedRing/FidelityRobustnessvsT/run_fidelity_robustness.py + merge_fidelity_robustness.py
 data = load_data(
-    f"../../generated/FrustatedRing/FidelityRobustnessvsT_N={N}_LZR"
+    f"../../generated/FrustatedRing/FidelityRobustnessvsT/FidelityRobustnessvsT_N={N}_LZR"
     + tag
     + tag_T
     + ".npz"
@@ -159,7 +165,7 @@ for a, axis in enumerate(AXES):
 
     ani = animation.FuncAnimation(fig, animate, frames=len(Tlist))
 
-    path = f"../../images/FrustatedRing/FidelityRobustnessGlobal{axis.upper()}/"
+    path = f"../../images/FrustatedRing/FidelityRobustness/Global{axis.upper()}/"
     if not os.path.exists(path):
         os.makedirs(path)
     ani.save(f"{path}{filename}", writer=animation.FFMpegWriter(fps=fps), dpi=150)

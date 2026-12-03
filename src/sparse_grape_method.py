@@ -139,6 +139,17 @@ def _sigmoid(x: np.ndarray) -> np.ndarray:
 _SOFTPLUS_1 = _softplus(np.ones(1))[0]  # softplus(1) ≈ 1.3133
 
 
+def lzs_bounds(number_of_parameters: int) -> list:
+    """
+    Box bounds of the LZS parameters with bounds_opt=True, as used by
+    SparseGRAPETrainer: the 2M+1 raw durations >= 0 and the M plateau
+    heights in [0, 1] (M = number_of_parameters). One [low, high] per
+    parameter, in the order of the parameter vector.
+    """
+    n_seg = 2 * number_of_parameters + 1
+    return [[0, float("+inf")]] * n_seg + [[0, 1]] * number_of_parameters
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 class SparseGRAPEModel:
     """
@@ -623,6 +634,19 @@ class SparseGRAPEModel:
                     if k - 1 >= 0:
                         ds_dtheta[n_seg + (k - 1), mask] += dsig_S[k - 1]
 
+            # Step 5 — boundary conditions s(0) = 0, s(tf) = 1 at the end
+            # points of the grid (only the state grid contains them). With
+            # bounds_opt the first or the last ramp can have zero duration:
+            # the schedule then jumps at that end, and the masks above give
+            # the plateau value there instead of the boundary value (the one
+            # the cost uses: the energy is measured with H(s=1)). Otherwise
+            # this changes nothing: s and its Jacobian already are 0/1 and 0
+            # at the end points.
+            ends = (t == 0.0) | (t == tf)
+            s[t == 0.0] = 0.0
+            s[t == tf] = 1.0
+            ds_dtheta[:, ends] = 0.0
+
             # h_driver = 1 - s, h_target = s (no ramp envelope for LZS), so
             # their theta-Jacobians are just -ds_dtheta and +ds_dtheta.
             h_driver = 1.0 - s
@@ -680,12 +704,18 @@ class SparseGRAPEModel:
         raw_durations = self.parameters[:n_seg]
         raw_splateaus = self.parameters[n_seg : n_seg + M]
 
-        durations = np.log1p(np.exp(raw_durations))
+        # same decoding as _compute_driving_and_jacobian: with bounds_opt the
+        # raw parameters already are the durations and plateau heights
+        if self.bounds_opt:
+            durations = raw_durations
+            s_plateaus = raw_splateaus
+        else:
+            durations = _softplus(raw_durations)
+            s_plateaus = _sigmoid(raw_splateaus)
         durations = durations / durations.sum() * self.tf
         t_bounds = np.concatenate(([0.0], np.cumsum(durations)))
         t_bounds[-1] = self.tf
 
-        s_plateaus = 1.0 / (1.0 + np.exp(-raw_splateaus))
         s_way = np.concatenate(([0.0], s_plateaus, [1.0]))
         return t_bounds, s_way
 
@@ -928,10 +958,7 @@ class SparseGRAPETrainer:
         # dependent on the self.model.bounds_opt. This condition makes sense
         # only for the LSZ ansatz though.
         if self.model.bounds_opt:
-            dim = self.model.number_parameters
-            M = dim
-            n_seg = 2 * dim + 1
-            bounds = [[0, float("+inf")]] * n_seg + [[0, 1]] * M
+            bounds = lzs_bounds(self.model.number_parameters)
             res = minimize(
                 self.model.forward_and_gradient,
                 self.model.parameters,
