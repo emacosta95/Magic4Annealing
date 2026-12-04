@@ -2,7 +2,8 @@
 Final energy error vs resources over T (one point per T): scatter against
 max magic, max entanglement, plateau heights, max p1 and max (1 - p0)
 (MaxExcited); passes through s*
-(CrossingPasses), the (s_1, s_2) plateau map (PlateauMap) and s_1, s_2
+(CrossingPasses, error vs T, with the broken-line fit and T* of TStarvsN.py
+if stored in the file), the (s_1, s_2) plateau map (PlateauMap) and s_1, s_2
 against the speeds |ds/dt| of the three ramps (S1vsRampSlopes,
 S2vsRampSlopes); maximum
 magic against s_1, s_2 (MaxMagicvsPlateaus) and against the time at which it
@@ -31,6 +32,7 @@ from matplotlib.colors import LogNorm
 from scipy.signal import argrelmax, argrelmin
 
 from src.free_fermions_utils import NambuIsing1D
+from src.tstar_fit import current_fit, plot_fit
 
 tag = "_FF_bounded"  # "_FF", "_bounded", "_bounded_SA" or ""
 tag_T = ""  # "_more_T" or ""
@@ -235,6 +237,10 @@ plt.axhline(
     linewidth=1,
     label=rf"Final gap $E_1 - E_0 = 2(J_L - J_R) = {final_gap:.2g}$",
 )
+# broken-line fit of the error and T*, if TStarvsN.py stored it
+fit = current_fit(data)
+if fit is not None:
+    plot_fit(plt.gca(), fit)
 plt.legend(title=rf"Passes through $s^*={s_star:.3f}$")
 plt.yscale("log")
 plt.xlabel("T")

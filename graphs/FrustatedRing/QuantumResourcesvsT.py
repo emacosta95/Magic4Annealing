@@ -1,6 +1,7 @@
 """
 LZR vs linear schedule as a function of T: minimum gap, max/integrated
-entanglement and magic, final energy error; gifs over T of probabilities,
+entanglement and magic, final energy error (with the broken-line fit and T*
+of TStarvsN.py, if stored in the LZR file); gifs over T of probabilities,
 schedule, energies, entanglement and magic.
 Input: merged QuantumResourcesvsT_N={N}_LZR{tag}.npz and _linear.npz
 (build/FrustatedRing/QuantumResourcesvsT/run_LZR* or run_linear + merge_*). Set tag, tag_T, N at the top.
@@ -12,6 +13,8 @@ import re
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import animation
+
+from src.tstar_fit import FIT_PREFIX, current_fit, plot_fit
 
 
 def load_data(archivo_salida):
@@ -25,6 +28,8 @@ def load_data(archivo_salida):
     resultado = {}
 
     for clave in data.files:
+        if clave.startswith(FIT_PREFIX):  # T* fit (TStarvsN.py), read apart
+            continue
         match = patron.match(clave)
         if not match:
             print(
@@ -61,12 +66,16 @@ if SAVE_LINEAR:
 data_linear = load_data(
     f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_linear" + tag_T + ".npz"
 )
-data_LZR = load_data(
+file_LZR = (
     f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_LZR"
     + tag
     + tag_T
     + ".npz"
 )
+data_LZR = load_data(file_LZR)
+# broken-line fit of the final energy error and T*, if TStarvsN.py stored it
+with np.load(file_LZR) as data:
+    fit_LZR = current_fit(data)
 
 Tlist_linear = sorted(data_linear.keys())
 Tlist_LZR = sorted(data_LZR.keys())
@@ -287,6 +296,8 @@ plt.axhline(
     linewidth=1,
     label=rf"Final gap $E_1 - E_0 = 2(J_L - J_R) = {final_gap:.2g}$",
 )
+if fit_LZR is not None:
+    plot_fit(plt.gca(), fit_LZR)
 # plt.xscale("log")
 plt.yscale("log")
 plt.xlabel("T")

@@ -1,7 +1,8 @@
 """
 Side-by-side comparison of two LZR files (tag/T vs tag2/T2), each with its
 linear reference. Plots chosen with graph_type..graph_type4 (max_entang,
-max_magic, final_energy, schedules, spectrum, magic_evo, ...).
+max_magic, final_energy, schedules, spectrum, magic_evo, ...). final_energy
+also draws the broken-line fit and T* of TStarvsN.py, if stored in the file.
 Input: merged QuantumResourcesvsT files (build/FrustatedRing/QuantumResourcesvsT/merge_LZR.py, merge_linear.py).
 """
 
@@ -9,6 +10,8 @@ import re
 
 import matplotlib.pyplot as plt
 import numpy as np
+
+from src.tstar_fit import FIT_PREFIX, current_fit, plot_fit
 
 
 def load_data(archivo_salida):
@@ -22,6 +25,8 @@ def load_data(archivo_salida):
     resultado = {}
 
     for clave in data.files:
+        if clave.startswith(FIT_PREFIX):  # T* fit (TStarvsN.py), read apart
+            continue
         match = patron.match(clave)
         if not match:
             print(
@@ -61,21 +66,28 @@ N2 = N
 data_linear = load_data(
     f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_linear" + tag_T + ".npz"
 )
-data_LZR = load_data(
+file_LZR = (
     f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_LZR"
     + tag
     + tag_T
     + ".npz"
 )
+data_LZR = load_data(file_LZR)
 data_linear2 = load_data(
     f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N2}_linear" + tag_T2 + ".npz"
 )
-data_LZR2 = load_data(
+file_LZR2 = (
     f"../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N2}_LZR"
     + tag2
     + tag_T2
     + ".npz"
 )
+data_LZR2 = load_data(file_LZR2)
+# broken-line fits of the final energy error and T*, if TStarvsN.py stored them
+with np.load(file_LZR) as data:
+    fit_LZR = current_fit(data)
+with np.load(file_LZR2) as data:
+    fit_LZR2 = current_fit(data)
 
 Tlist_linear = sorted(data_linear.keys())
 Tlist_LZR = sorted(data_LZR.keys())
@@ -193,10 +205,11 @@ for Ti in Tlist_LZR2:
 JL, JR = 0.5, 0.45  # as in the build scripts
 final_gap = 2 * (JL - JR)
 theoretical_energy = -N + 2.45
+theoretical_energy2 = -N2 + 2.45
 final_energies = [data_LZR[Ti]["evo_energy"][-1] for Ti in Tlist_LZR]
 final_energies2 = [data_LZR2[Ti]["evo_energy"][-1] for Ti in Tlist_LZR2]
 errors = [final_energies[i] - theoretical_energy for i in range(len(final_energies))]
-errors2 = [final_energies2[i] - theoretical_energy for i in range(len(final_energies2))]
+errors2 = [final_energies2[i] - theoretical_energy2 for i in range(len(final_energies2))]
 
 
 def comparation_plot(graph_type):
@@ -260,6 +273,8 @@ def comparation_plot(graph_type):
             linewidth=1,
             label=rf"Final gap $E_1 - E_0 = 2(J_L - J_R) = {final_gap:.2g}$",
         )
+        if fit_LZR is not None:
+            plot_fit(ax1, fit_LZR)
         ax1.set_yscale("log")
         ax1.set_xlabel("T")
         ax1.set_ylabel("Error in Energy at final time")
@@ -280,6 +295,8 @@ def comparation_plot(graph_type):
             linewidth=1,
             label=rf"Final gap $E_1 - E_0 = 2(J_L - J_R) = {final_gap:.2g}$",
         )
+        if fit_LZR2 is not None:
+            plot_fit(ax2, fit_LZR2)
         ax2.set_yscale("log")
         ax2.set_xlabel("T")
         ax2.legend()

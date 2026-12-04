@@ -28,6 +28,7 @@ from src.landscape_utils import (
     plot_max_magic_landscape_1d,
 )
 from src.time_grid import make_time_grids
+from src.tstar_fit import FIT_PREFIX
 from src.utils import EntanglementEntropy, Z2SymmetricSector
 
 
@@ -42,6 +43,8 @@ def load_data(archivo_salida):
     resultado = {}
 
     for clave in data.files:
+        if clave.startswith(FIT_PREFIX):  # T* fit (TStarvsN.py), not per T
+            continue
         match = patron.match(clave)
         if not match:
             print(

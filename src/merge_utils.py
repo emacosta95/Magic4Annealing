@@ -14,6 +14,8 @@ import re
 
 import numpy as np
 
+from src.tstar_fit import drop_fit
+
 _T_PREFIX = re.compile(r"^T=(\d+)_")
 
 
@@ -39,6 +41,8 @@ def save_merged(archivo_salida, combinado, append=False):
 
         with np.load(archivo_salida) as d:
             previo = {key: d[key] for key in d.files}
+        # new T change the fit of T* (TStarvsN.py): it has to be redone
+        drop_fit(previo)
 
         T_previos = _T_values(previo)
         T_nuevos = _T_values(combinado)

@@ -13,6 +13,7 @@ from src.annealing_utils import (
 )
 from src.hamiltonian_utils import frustrated_ring_jij_hz
 from src.time_grid import midpoint_evolution, schedules_from_saved
+from src.tstar_fit import drop_fit
 from src.utils import Z2SymmetricSector
 
 start = time.perf_counter()
@@ -22,6 +23,8 @@ nlevels = int(sys.argv[3])  # number of levels to compute in the spectrum
 
 filename = f"../../../generated/FrustatedRing/QuantumResourcesvsT/QuantumResourcesvsT_N={N}_LZR" + tag + ".npz"
 data = dict(np.load(filename, allow_pickle=True))
+# the evolution is redone below: a stored T* fit (TStarvsN.py) would be stale
+drop_fit(data)
 
 Tlist = sorted(set(int(re.match(r"T=(\d+)_", k).group(1)) for k in data.keys()))
 

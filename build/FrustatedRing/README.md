@@ -27,6 +27,10 @@ to `../../../generated/FrustatedRing/`, in one subfolder per file prefix
    missing or already has any of the new T (`src/merge_utils.py`).
 3. Optional post-processing of the merged file: `generate_more_spectrum.py`,
    `run_fidelity_robustness.py`.
+4. `graphs/FrustatedRing/TStarvsN.py` stores the broken-line fit of the
+   final energy error and T* in the merged LZR file (keys `fit_*`,
+   `src/tstar_fit.py`). `APPEND=1` and `generate_more_spectrum.py` drop it,
+   since it would be stale: run `TStarvsN.py` again afterwards.
 
 Common to every LZR run: LZS ansatz with M = 2 plateaus (7 parameters), best
 of several random initial points (`src/parallel.py`), then one evolution of
