@@ -16,8 +16,10 @@ Perturbed evolution
     f_k : optional time profile, 1 by default (static field).
 
     Any other list of operators can be passed instead (`operators`), e.g. the
-    3 global fields of global_pauli_operators, V_a = sum_i sigma^a_i: G is
-    then 3 x 3 and G_aa = 1^T (G_local)_aa 1 is the block sum of the local G.
+    3 global fields of global_pauli_operators, S^a = sum_i sigma^a_i: G is
+    then 3 x 3 and G_{S^a S^a} = sum_{i,j} G_{(a,i),(a,j)} is the block sum
+    of the local G (cross terms between sites included), not the single-site
+    G_{(a,i),(a,i)}.
 
 Exact fidelity (method="exact", the default)
 --------------------------------------------
@@ -103,7 +105,7 @@ def local_pauli_operators(nqubits: int):
 
 def global_pauli_operators(nqubits: int):
     """
-    The 3 global fields V_a = sum_i sigma^a_i (a = x, y, z) in the full 2^N
+    The 3 global fields S^a = sum_i sigma^a_i (a = x, y, z) in the full 2^N
     space, same normalization and ordering as local_pauli_operators.
 
     Returns (operators, labels): a list of 3 sparse matrices and ["x", "y", "z"].
