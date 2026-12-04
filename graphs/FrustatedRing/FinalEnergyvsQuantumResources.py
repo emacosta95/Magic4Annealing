@@ -224,6 +224,17 @@ for n in sorted(set(crossing_passes)):
         zorder=3,
         label=f"{n} pass" + ("" if n == 1 else "es"),
     )
+# gap E_1 - E_0 at s = 1 (classical H_P, independent of N): the ground state
+# breaks the weakest bond J_R, the first excited one of the two J_L bonds
+JL, JR = 0.5, 0.45  # as in the build scripts
+final_gap = 2 * (JL - JR)
+plt.axhline(
+    final_gap,
+    color="gray",
+    linestyle="--",
+    linewidth=1,
+    label=rf"Final gap $E_1 - E_0 = 2(J_L - J_R) = {final_gap:.2g}$",
+)
 plt.legend(title=rf"Passes through $s^*={s_star:.3f}$")
 plt.yscale("log")
 plt.xlabel("T")

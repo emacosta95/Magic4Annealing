@@ -264,6 +264,10 @@ plt.grid()
 plt.savefig(f"{path}MagicIntegral.png", dpi=200, bbox_inches="tight")
 plt.show()
 
+# gap E_1 - E_0 at s = 1 (classical H_P, independent of N): the ground state
+# breaks the weakest bond J_R, the first excited one of the two J_L bonds
+JL, JR = 0.5, 0.45  # as in the build scripts
+final_gap = 2 * (JL - JR)
 theoretical_energy = -N + 2.45
 final_energies = [data_LZR[T]["evo_energy"][-1] for T in Tlist_LZR]
 errors = [final_energies[i] - theoretical_energy for i in range(len(final_energies))]
@@ -275,6 +279,13 @@ plt.plot(
     linewidth=1,
     markersize=4.5,
     label="LZR schedule",
+)
+plt.axhline(
+    final_gap,
+    color="gray",
+    linestyle="--",
+    linewidth=1,
+    label=rf"Final gap $E_1 - E_0 = 2(J_L - J_R) = {final_gap:.2g}$",
 )
 # plt.xscale("log")
 plt.yscale("log")

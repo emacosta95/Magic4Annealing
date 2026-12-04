@@ -188,6 +188,10 @@ for Ti in Tlist_LZR2:
         (1 / Ti) * np.trapezoid(data_LZR2[Ti]["magic"], x=data_LZR2[Ti]["time_sub"])
     )
 
+# gap E_1 - E_0 at s = 1 (classical H_P, independent of N): the ground state
+# breaks the weakest bond J_R, the first excited one of the two J_L bonds
+JL, JR = 0.5, 0.45  # as in the build scripts
+final_gap = 2 * (JL - JR)
 theoretical_energy = -N + 2.45
 final_energies = [data_LZR[Ti]["evo_energy"][-1] for Ti in Tlist_LZR]
 final_energies2 = [data_LZR2[Ti]["evo_energy"][-1] for Ti in Tlist_LZR2]
@@ -249,6 +253,13 @@ def comparation_plot(graph_type):
             markersize=4.5,
             label="LZR schedule",
         )
+        ax1.axhline(
+            final_gap,
+            color="gray",
+            linestyle="--",
+            linewidth=1,
+            label=rf"Final gap $E_1 - E_0 = 2(J_L - J_R) = {final_gap:.2g}$",
+        )
         ax1.set_yscale("log")
         ax1.set_xlabel("T")
         ax1.set_ylabel("Error in Energy at final time")
@@ -261,6 +272,13 @@ def comparation_plot(graph_type):
             linewidth=1,
             markersize=4.5,
             label="LZR schedule",
+        )
+        ax2.axhline(
+            final_gap,
+            color="gray",
+            linestyle="--",
+            linewidth=1,
+            label=rf"Final gap $E_1 - E_0 = 2(J_L - J_R) = {final_gap:.2g}$",
         )
         ax2.set_yscale("log")
         ax2.set_xlabel("T")
