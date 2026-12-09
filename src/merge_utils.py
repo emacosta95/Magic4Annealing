@@ -1,6 +1,6 @@
 """
 Write step shared by the merge scripts of build/ (merge_LZR.py,
-merge_linear.py, merge_fidelity_robustness.py).
+merge_linear.py, merge_fidelity_robustness.py, merge_white_noise.py).
 
 A merged file holds the arrays of every T with the keys prefixed "T={T}_".
 With append=True the new T are added to the merged file that already exists
@@ -27,11 +27,13 @@ def _per_T_keys(keys):
     return {_T_PREFIX.sub("", key) for key in keys}
 
 
-def save_merged(archivo_salida, combinado, append=False):
+def save_merged(archivo_salida, combinado, append=False, compressed=False):
     """Save `combinado` ({"T={T}_{key}": array}) to `archivo_salida`.
 
     append=True: `archivo_salida` must exist and none of the new T may be in
-    it (RuntimeError otherwise, so the per-T files are not deleted)."""
+    it (RuntimeError otherwise, so the per-T files are not deleted).
+    compressed=True: np.savez_compressed instead of np.savez (same keys and
+    dtypes; np.load reads both)."""
     if append:
         if not os.path.exists(archivo_salida):
             raise RuntimeError(
@@ -71,7 +73,7 @@ def save_merged(archivo_salida, combinado, append=False):
 
     archivo_tmp = archivo_salida + ".tmp"
     with open(archivo_tmp, "wb") as f:  # file object: np.savez adds no suffix
-        np.savez(f, **combinado)
+        (np.savez_compressed if compressed else np.savez)(f, **combinado)
     os.replace(archivo_tmp, archivo_salida)
     print(f"Guardado: {archivo_salida}")
     print(f"Total de claves: {len(combinado)}")

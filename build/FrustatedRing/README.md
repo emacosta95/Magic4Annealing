@@ -5,13 +5,14 @@ Scripts are grouped in one folder per pipeline, with the same names as in
 `executables/FrustatedRing/`. Run each script from its own folder; it writes
 to `../../../generated/FrustatedRing/`, in one subfolder per file prefix
 (`ParametersLZR/`, `QuantumResourcesvsT/`, `QuantumResourcesSeedScan/`,
-`FidelityRobustnessvsT/`), created if missing.
+`FidelityRobustnessvsT/`, `WhiteNoisevsT/`), created if missing.
 
 | Folder | Contents |
 |---|---|
 | `QuantumResourcesvsT/` | `run_LZR*.py`, `run_linear*.py`, `merge_LZR.py`, `merge_linear*.py`, `generate_more_spectrum.py` |
 | `QuantumResourcesSeedScan/` | `run_LZR_seed_scan_FF_bounded.py`, `merge_LZR_seed_scan.py` |
 | `FidelityRobustnessvsT/` | `run_fidelity_robustness.py`, `merge_fidelity_robustness.py` |
+| `WhiteNoisevsT/` | `run_white_noise.py`, `merge_white_noise.py` |
 | `LandscapesLZR/` | `parameter_generation_LZR.py` (writes `ParametersLZR/`) |
 | `obsolete/` | the three obsolete tests below |
 
@@ -21,10 +22,11 @@ to `../../../generated/FrustatedRing/`, in one subfolder per file prefix
    `QuantumResourcesvsT_N={N}_T={T}_{LZR{tag} | linear}.npz`.
 2. `merge_*.py`: joins the per-T files into one `..._N={N}_...npz` (keys
    prefixed `T={T}_`). Range from the env vars `T_MIN`, `T_MAX`, `STEP`.
-   `merge_LZR.py`, `merge_linear.py` and `merge_fidelity_robustness.py` with
-   env `APPEND=1` add the new T to the existing merged file instead (to
-   extend the T range of an earlier run); they stop if the merged file is
-   missing or already has any of the new T (`src/merge_utils.py`).
+   `merge_LZR.py`, `merge_linear.py`, `merge_fidelity_robustness.py` and
+   `merge_white_noise.py` with env `APPEND=1` add the new T to the existing
+   merged file instead (to extend the T range of an earlier run); they stop
+   if the merged file is missing or already has any of the new T
+   (`src/merge_utils.py`).
 3. Optional post-processing of the merged file: `generate_more_spectrum.py`,
    `run_fidelity_robustness.py`.
 4. `graphs/FrustatedRing/TStarvsN.py` stores the broken-line fit of the
@@ -86,6 +88,7 @@ All of them: GRAPE, 100 steps per unit T, magic by Majorana sampling
 | `merge_linear.py` / `merge_linear_more_T.py` | `N` | `run_linear*` outputs (default T = 5..400, step 5; `APPEND=1` only in `merge_linear.py`) |
 | `merge_LZR_seed_scan.py` | `N T TAG` | seed scan (env `SEED_MIN`, `SEED_MAX`, default 0..199) |
 | `merge_fidelity_robustness.py` | `N [TAG]` | `run_fidelity_robustness.py` outputs (`APPEND=1` adds to the existing merged file) |
+| `merge_white_noise.py` | `N [TAG]` | `run_white_noise.py` outputs, compressed (`APPEND=1` adds to the existing merged file) |
 
 ## Other
 
@@ -101,6 +104,21 @@ All of them: GRAPE, 100 steps per unit T, magic by Majorana sampling
   LZR schedule and the linear one at the same T. `EXACT=0` skips the exact
   fidelities (most of the cost): the output then has no `lambdas` or
   `fidelity_*` keys (`exact_fidelities` says which case it is).
+- `run_white_noise.py T N [TAG]`: reads the merged
+  `QuantumResourcesvsT_N={N}_LZR{TAG}.npz`. Full 2^N space: final-state
+  populations under global additive white noise xi(t) sum_i sigma^a_i,
+  <xi(t) xi(t')> = Gamma delta(t - t') (Gamma in units of J), by stochastic
+  trajectories (`src/white_noise.py`), for the LZR schedule and the linear
+  one at the same T, axes x and z, on a logarithmic grid of Gamma. Saves the
+  per-trajectory populations (ground space, its Pi = +1 part, noiseless final
+  state, Pi = +1 sector), their mean and standard error, the seed, and the
+  minimum of the stored gap (`gap_min`, even sector) to rescale Gamma
+  afterwards. Writes `WhiteNoisevsT_N={N}_T={T}_LZR{TAG}.npz`; one process
+  per (schedule, axis, Gamma). Per-trajectory values in float32 and
+  `np.savez_compressed`; `pi_plus` only for axis z (1 by symmetry for x); no
+  schedules (the LZR one is in the merged QuantumResourcesvsT file, the
+  linear one is t/T on `make_time_grids(T, nsteps)`), but `theta` of the LZR
+  schedule to identify it. Validation: `tests/test_white_noise.py`.
 - `generate_more_spectrum.py N TAG NLEVELS`: recomputes the spectrum of a
   merged LZR file with NLEVELS levels and **overwrites it in place** (also
   moves old files to the midpoint grid).
