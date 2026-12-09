@@ -118,7 +118,7 @@ All of them: GRAPE, 100 steps per unit T, magic by Majorana sampling
   `np.savez_compressed`; `pi_plus` only for axis z (1 by symmetry for x); no
   schedules (the LZR one is in the merged QuantumResourcesvsT file, the
   linear one is t/T on `make_time_grids(T, nsteps)`), but `theta` of the LZR
-  schedule to identify it. Validation: `tests/test_white_noise.py`.
+  schedule to identify it.
 - `generate_more_spectrum.py N TAG NLEVELS`: recomputes the spectrum of a
   merged LZR file with NLEVELS levels and **overwrites it in place** (also
   moves old files to the midpoint grid).
